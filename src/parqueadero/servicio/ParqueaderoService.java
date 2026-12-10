@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import parqueadero.modelo.Cliente;
-import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.TipoVehiculo;
 import parqueadero.modelo.Vehiculo;
@@ -73,9 +72,7 @@ public class ParqueaderoService {
             return;
         }
 
-        if (!(registro.cliente instanceof ClienteMensualidad)) {
-            registro.cliente.pagar(pago.valorFinal);
-        }
+        registro.cliente.pagar(pago.valorFinal);
 
         registro.horaSalida = hora;
         registro.valor = pago.valorFinal;
