@@ -2,28 +2,31 @@ package parqueadero.servicio;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.List;
 
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.Registro;
-import parqueadero.modelo.TipoVehiculo;
 import parqueadero.modelo.Vehiculo;
-import parqueadero.notificacion.NotificadorCorreo;
-import parqueadero.pago.MedioPago;
-import parqueadero.repositorio.RepositorioMemoria;
+import parqueadero.notificacion.Notificador;
+import parqueadero.repositorio.Repositorio;
 
 public class ParqueaderoService {
 
-    private RepositorioMemoria repositorio = new RepositorioMemoria();
-    private NotificadorCorreo notificador = new NotificadorCorreo();
-    private CalculadoraTarifa calculadora = new CalculadoraTarifa();
-    private ImpresoraTiquetes impresora = new ImpresoraTiquetes();
-    private Caja caja;
-    private ReporteMensual reporte;
+    private final Repositorio repositorio;
+    private final Notificador notificador;
+    private final CalculadoraTarifa calculadora;
+    private final ImpresoraTiquetes impresora;
+    private final Caja caja;
+    private final ReporteMensual reporte;
 
-    public ParqueaderoService(List<MedioPago> medios, List<TipoVehiculo> tipos) {
-        this.caja = new Caja(medios);
-        this.reporte = new ReporteMensual(tipos);
+    public ParqueaderoService(Repositorio repositorio, Notificador notificador,
+            CalculadoraTarifa calculadora, ImpresoraTiquetes impresora,
+            Caja caja, ReporteMensual reporte) {
+        this.repositorio = repositorio;
+        this.notificador = notificador;
+        this.calculadora = calculadora;
+        this.impresora = impresora;
+        this.caja = caja;
+        this.reporte = reporte;
     }
 
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {

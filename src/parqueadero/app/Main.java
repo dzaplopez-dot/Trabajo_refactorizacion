@@ -9,13 +9,21 @@ import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Moto;
 import parqueadero.modelo.TipoVehiculo;
+import parqueadero.notificacion.Notificador;
+import parqueadero.notificacion.NotificadorCorreo;
 import parqueadero.pago.Efectivo;
 import parqueadero.pago.MedioPago;
 import parqueadero.pago.Nequi;
 import parqueadero.pago.Tarjeta;
+import parqueadero.repositorio.Repositorio;
+import parqueadero.repositorio.RepositorioMemoria;
 import parqueadero.roles.Administrador;
 import parqueadero.roles.Taquillero;
+import parqueadero.servicio.Caja;
+import parqueadero.servicio.CalculadoraTarifa;
+import parqueadero.servicio.ImpresoraTiquetes;
 import parqueadero.servicio.ParqueaderoService;
+import parqueadero.servicio.ReporteMensual;
 
 public class Main {
 
@@ -26,7 +34,16 @@ public class Main {
                 new TipoVehiculo("MOTO", "Motos"),
                 new TipoVehiculo("BICICLETA", "Bicicletas"));
 
-        ParqueaderoService servicio = new ParqueaderoService(medios, tipos);
+        Repositorio repositorio = new RepositorioMemoria();
+        Notificador notificador = new NotificadorCorreo();
+        CalculadoraTarifa calculadora = new CalculadoraTarifa();
+        ImpresoraTiquetes impresora = new ImpresoraTiquetes();
+        Caja caja = new Caja(medios);
+        ReporteMensual reporte = new ReporteMensual(tipos);
+
+        ParqueaderoService servicio = new ParqueaderoService(
+                repositorio, notificador, calculadora, impresora, caja, reporte);
+
         Taquillero taquillero = new Taquillero("Pedro", servicio);
         Administrador administrador = new Administrador("Laura", servicio);
 
