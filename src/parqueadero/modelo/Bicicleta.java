@@ -1,20 +1,30 @@
 package parqueadero.modelo;
 
-public class Bicicleta extends Vehiculo {
+public class Bicicleta implements Vehiculo {
 
-    private String codigoFicha;
+    private final String codigoFicha;
 
     public Bicicleta(String codigoFicha) {
-        super(null, "BICICLETA");
         this.codigoFicha = codigoFicha;
     }
 
     @Override
-    public String getPlaca() {
-        throw new UnsupportedOperationException("Las bicicletas no tienen placa");
+    public String getTipo() {
+        return "BICICLETA";
     }
 
-    public String getCodigoFicha() {
+    @Override
+    public String getIdentificador() {
         return codigoFicha;
+    }
+
+    @Override
+    public double getTarifaPorHora() {
+        return 500;
+    }
+
+    @Override
+    public int getCupos() {
+        return 5;
     }
 }

@@ -1,16 +1,23 @@
 package parqueadero.servicio;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
-import parqueadero.modelo.Registro;
+import parqueadero.pago.MedioPago;
 
 public class Caja {
 
-    private double totalEfectivo = 0;
-    private double totalTarjeta = 0;
-    private double totalNequi = 0;
-    private int consecutivoNequi = 1000;
+    private final List<MedioPago> medios;
+    private final Map<String, Double> totales = new LinkedHashMap<>();
+
+    public Caja(List<MedioPago> medios) {
+        this.medios = medios;
+        for (MedioPago m : medios) {
+            totales.put(m.getNombre(), 0.0);
+        }
+    }
 
     public static class ResultadoPago {
         public final double valorFinal;
@@ -22,64 +29,43 @@ public class Caja {
         }
     }
 
-    public ResultadoPago procesar(String medioPago, double valor) {
-        String referencia = "";
-        switch (medioPago) {
-            case "EFECTIVO":
-                totalEfectivo = totalEfectivo + valor;
-                break;
-            case "TARJETA":
-                valor = valor + (valor * 0.03);
-                totalTarjeta = totalTarjeta + valor;
-                break;
-            case "NEQUI":
-                consecutivoNequi++;
-                referencia = "NEQUI-" + consecutivoNequi;
-                totalNequi = totalNequi + valor;
-                break;
-            default:
-                return null;
+    public ResultadoPago procesar(String nombreMedio, double valor) {
+        MedioPago medio = buscar(nombreMedio);
+        if (medio == null) {
+            return null;
         }
-        return new ResultadoPago(valor, referencia);
+        double valorFinal = medio.calcularTotal(valor);
+        String referencia = medio.generarReferencia();
+        totales.put(medio.getNombre(), totales.get(medio.getNombre()) + valorFinal);
+        return new ResultadoPago(valorFinal, referencia);
+    }
+
+    private MedioPago buscar(String nombre) {
+        for (MedioPago m : medios) {
+            if (m.getNombre().equals(nombre)) {
+                return m;
+            }
+        }
+        return null;
     }
 
     public void cerrarCaja() {
-        double total = totalEfectivo + totalTarjeta + totalNequi;
+        double total = 0;
         System.out.println("======= CIERRE DE CAJA =======");
-        System.out.println("Efectivo: " + String.format(Locale.ROOT, "$%,.0f", totalEfectivo).replace(',', '.'));
-        System.out.println("Tarjeta:  " + String.format(Locale.ROOT, "$%,.0f", totalTarjeta).replace(',', '.'));
-        System.out.println("Nequi:    " + String.format(Locale.ROOT, "$%,.0f", totalNequi).replace(',', '.'));
-        System.out.println("Total:    " + String.format(Locale.ROOT, "$%,.0f", total).replace(',', '.'));
+        for (MedioPago m : medios) {
+            double parcial = totales.get(m.getNombre());
+            total = total + parcial;
+            System.out.println(String.format("%-9s %s", m.getEtiqueta(), formatear(parcial)));
+        }
+        System.out.println(String.format("%-9s %s", "Total:", formatear(total)));
         System.out.println("==============================");
         System.out.println();
-        totalEfectivo = 0;
-        totalTarjeta = 0;
-        totalNequi = 0;
+        for (MedioPago m : medios) {
+            totales.put(m.getNombre(), 0.0);
+        }
     }
 
-    public void generarReporteMensual(List<Registro> registros) {
-        int carros = 0;
-        int motos = 0;
-        int bicicletas = 0;
-        double ingresos = 0;
-        for (Registro r : registros) {
-            if (r.tipo.equals("CARRO")) {
-                carros++;
-            } else if (r.tipo.equals("MOTO")) {
-                motos++;
-            } else if (r.tipo.equals("BICICLETA")) {
-                bicicletas++;
-            }
-            if (!r.activo) {
-                ingresos = ingresos + r.valor;
-            }
-        }
-        System.out.println("====== REPORTE MENSUAL =======");
-        System.out.println("Carros:     " + carros);
-        System.out.println("Motos:      " + motos);
-        System.out.println("Bicicletas: " + bicicletas);
-        System.out.println("Ingresos:   " + String.format(Locale.ROOT, "$%,.0f", ingresos).replace(',', '.'));
-        System.out.println("==============================");
-        System.out.println();
+    private String formatear(double valor) {
+        return String.format(Locale.ROOT, "$%,.0f", valor).replace(',', '.');
     }
 }

@@ -2,13 +2,15 @@ package parqueadero.servicio;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 
-import parqueadero.modelo.Bicicleta;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Registro;
+import parqueadero.modelo.TipoVehiculo;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.NotificadorCorreo;
+import parqueadero.pago.MedioPago;
 import parqueadero.repositorio.RepositorioMemoria;
 
 public class ParqueaderoService {
@@ -16,32 +18,18 @@ public class ParqueaderoService {
     private RepositorioMemoria repositorio = new RepositorioMemoria();
     private NotificadorCorreo notificador = new NotificadorCorreo();
     private CalculadoraTarifa calculadora = new CalculadoraTarifa();
-    private Caja caja = new Caja();
     private ImpresoraTiquetes impresora = new ImpresoraTiquetes();
+    private Caja caja;
+    private ReporteMensual reporte;
+
+    public ParqueaderoService(List<MedioPago> medios, List<TipoVehiculo> tipos) {
+        this.caja = new Caja(medios);
+        this.reporte = new ReporteMensual(tipos);
+    }
 
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
-        String identificador;
-        if (vehiculo instanceof Bicicleta) {
-            identificador = ((Bicicleta) vehiculo).getCodigoFicha();
-        } else {
-            identificador = vehiculo.getPlaca();
-        }
-
-        int cupos;
-        switch (vehiculo.getTipo()) {
-            case "CARRO":
-                cupos = 2;
-                break;
-            case "MOTO":
-                cupos = 3;
-                break;
-            case "BICICLETA":
-                cupos = 5;
-                break;
-            default:
-                System.out.println("Tipo de vehiculo no soportado: " + vehiculo.getTipo());
-                return;
-        }
+        String identificador = vehiculo.getIdentificador();
+        int cupos = vehiculo.getCupos();
 
         if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= cupos) {
             System.out.println("No hay cupo para " + vehiculo.getTipo() + " (" + identificador + ")");
@@ -53,6 +41,7 @@ public class ParqueaderoService {
         registro.identificador = identificador;
         registro.tipo = vehiculo.getTipo();
         registro.cliente = cliente;
+        registro.vehiculo = vehiculo;
         registro.horaEntrada = hora;
         registro.activo = true;
         repositorio.guardar(registro);
@@ -75,7 +64,7 @@ public class ParqueaderoService {
             horas = horas + 1;
         }
 
-        double valor = calculadora.calcular(registro.tipo, horas, registro.cliente);
+        double valor = calculadora.calcular(registro.vehiculo, horas, registro.cliente);
 
         Caja.ResultadoPago pago = caja.procesar(medioPago, valor);
         if (pago == null) {
@@ -107,7 +96,7 @@ public class ParqueaderoService {
     }
 
     public void generarReporteMensual() {
-        caja.generarReporteMensual(repositorio.listar());
+        reporte.generar(repositorio.listar());
     }
 
     public void enviarCorreoPromocional(String mensaje) {

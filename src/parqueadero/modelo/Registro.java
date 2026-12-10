@@ -7,6 +7,7 @@ public class Registro {
     public String identificador;
     public String tipo;
     public Cliente cliente;
+    public Vehiculo vehiculo;
     public LocalDateTime horaEntrada;
     public LocalDateTime horaSalida;
     public double valor;

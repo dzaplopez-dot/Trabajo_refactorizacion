@@ -2,20 +2,12 @@ package parqueadero.servicio;
 
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteMensualidad;
+import parqueadero.modelo.Vehiculo;
 
 public class CalculadoraTarifa {
 
-    public double calcular(String tipo, long horas, Cliente cliente) {
-        double valor;
-        if (tipo.equals("CARRO")) {
-            valor = horas * 4000;
-        } else if (tipo.equals("MOTO")) {
-            valor = horas * 2000;
-        } else if (tipo.equals("BICICLETA")) {
-            valor = horas * 500;
-        } else {
-            valor = 0;
-        }
+    public double calcular(Vehiculo vehiculo, long horas, Cliente cliente) {
+        double valor = vehiculo.getTarifaPorHora() * horas;
 
         if (cliente.isEstudiante()) {
             valor = valor - (valor * 0.10);
