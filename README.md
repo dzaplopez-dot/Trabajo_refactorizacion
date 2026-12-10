@@ -14,17 +14,31 @@ A continuación se registra al menos una violación de cada uno de los cinco pri
 
 ## Parte 2. Refactorización
 
-*En desarrollo: ver historial de commits.*
+Los cambios se aplicaron por etapas, con un commit por principio:
+
+- **SRP** (`8073958`): se dividió `ParqueaderoService`, que concentraba todas las responsabilidades, en colaboradores con un único propósito: `CalculadoraTarifa` (cálculo de tarifas), `Caja` (medios de pago y cierre), `ImpresoraTiquetes` (formato de los tiquetes) y `ReporteMensual` (reporte). `ParqueaderoService` quedó como orquestador del registro de entradas y salidas.
+- **OCP** (`a752055`): se reemplazaron los `switch` de tipo de vehículo y los `if/else` de medios de pago por polimorfismo. `Vehiculo` expone `getTipo`, `getIdentificador`, `getTarifaPorHora` y `getCupos`; `MedioPago` expone `getNombre`, `getEtiqueta`, `calcularTotal` y `generarReferencia`. Añadir un tipo o un medio nuevo ya no exige modificar la lógica existente.
+- **LSP** (`89b1fd7`): se eliminaron los `UnsupportedOperationException`. `Bicicleta` usa `getIdentificador()` en lugar de una placa inexistente, y `ClienteMensualidad` sobrescribe `calcularTarifa`, `pagar` y `formatearValor`, de modo que puede sustituir a `Cliente` sin romper su contrato.
+- **ISP** (`776ffd2`): se reemplazó la interfaz única `OperacionesParqueadero` por interfaces por rol (`RegistradorEntrada`, `RegistradorSalida`, `Cajero`, `GeneradorReporte`, `EnviadorPromociones`). Así, `Taquillero` y `Administrador` solo implementan las operaciones que realmente pueden realizar.
+- **DIP** (`1b139ec`): `ParqueaderoService` depende de las abstracciones `Repositorio` y `Notificador` (y de los demás colaboradores), las cuales se construyen e inyectan en el punto de armado de la aplicación (`Main`), no con `new` dentro del servicio.
+
+Al terminar la Parte 2, la salida era idéntica carácter por carácter a `salida-esperada.txt`.
 
 ## Parte 3. Extensión (Camioneta y Daviplata)
 
-*En desarrollo: ver historial de commits.*
+La arquitectura refactorizada permitió incorporar los dos cambios **sin modificar** los métodos existentes ni añadir condicionales sobre el tipo de vehículo o el medio de pago:
+
+- **Camioneta** (`parqueadero.modelo.Camioneta`): nuevo `Vehiculo` identificado por placa, con tarifa de $5.000 por hora o fracción y 1 cupo. Se registró en la lista de tipos del reporte para que aparezca como `Camionetas:`.
+- **Daviplata** (`parqueadero.pago.Daviplata`): nuevo `MedioPago` sin recargo, que genera la referencia `DAVIPLATA-<consecutivo>` a partir de 2001. Se registró en la lista de medios de la caja para que aparezca como `Daviplata:`.
+- **Escenario**: se agregó la entrada de la camioneta `JKL321` de Jorge Perez a las 13:00 y su salida a las 15:30, pagada con Daviplata.
+
+Con la extensión, el tiquete de la camioneta muestra `Valor: $15.000` y `Ref.: DAVIPLATA-2001`; el cierre de caja muestra `Daviplata: $15.000` con un total de `$30.654`; y el reporte mensual muestra `Camionetas: 1` e ingresos por `$30.654`.
 
 ## Cómo ejecutar
 
 ```bash
-javac -d out src/parqueadero/**/*.java
+javac -d out $(find src -name "*.java")
 java -cp out parqueadero.app.Main
 ```
 
-La salida debe coincidir carácter por carácter con `salida-esperada.txt`.
+La salida de la Parte 2 coincide con `salida-esperada.txt`; la Parte 3 la amplía con la camioneta y el pago por Daviplata.
